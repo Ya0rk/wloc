@@ -1,58 +1,42 @@
 $moduleManifest = Join-Path -Path $PSScriptRoot -ChildPath '..\src\wloc\wloc.psd1'
 Import-Module $moduleManifest -Force
 
-function Assert-Equal {
-    param(
-        $Actual,
-        $Expected,
-        [string]$Label
-    )
-
-    if ($Actual -ne $Expected) {
-        throw "$Label expected '$Expected' but got '$Actual'."
-    }
-}
-
-function Assert-NotMatch {
-    param(
-        [string]$Actual,
-        [string]$Pattern,
-        [string]$Label
-    )
-
-    if ($Actual -match $Pattern) {
-        throw "$Label unexpectedly matched pattern '$Pattern'."
-    }
-}
-
 Describe 'Get-WlocReport' {
     It 'counts files, blanks, comments, and code for the sample project' {
         $samplePath = Join-Path -Path $PSScriptRoot -ChildPath 'fixtures\sample-app'
         $report = Get-WlocReport -Path $samplePath
 
-        Assert-Equal -Actual $report.Totals.Files -Expected 3 -Label 'Totals.Files'
-        Assert-Equal -Actual $report.Totals.Blank -Expected 3 -Label 'Totals.Blank'
-        Assert-Equal -Actual $report.Totals.Comment -Expected 7 -Label 'Totals.Comment'
-        Assert-Equal -Actual $report.Totals.Code -Expected 6 -Label 'Totals.Code'
-        Assert-Equal -Actual $report.Totals.Total -Expected 16 -Label 'Totals.Total'
+        if ($report.Totals.Files -ne 3) { throw "Totals.Files expected '3' but got '$($report.Totals.Files)'." }
+        if ($report.Totals.Blank -ne 3) { throw "Totals.Blank expected '3' but got '$($report.Totals.Blank)'." }
+        if ($report.Totals.Comment -ne 7) { throw "Totals.Comment expected '7' but got '$($report.Totals.Comment)'." }
+        if ($report.Totals.Code -ne 6) { throw "Totals.Code expected '6' but got '$($report.Totals.Code)'." }
+        if ($report.Totals.Total -ne 16) { throw "Totals.Total expected '16' but got '$($report.Totals.Total)'." }
     }
 
     It 'skips default generated directories and binary assets' {
         $samplePath = Join-Path -Path $PSScriptRoot -ChildPath 'fixtures\sample-app'
         $report = Get-WlocReport -Path $samplePath
 
-        Assert-NotMatch -Actual ($report.Files.RelativePath -join "`n") -Pattern ([regex]::Escape('assets\logo.png')) -Label 'Scanned file list'
-        Assert-NotMatch -Actual ($report.Languages.Language -join "`n") -Pattern 'PNG' -Label 'Language summary'
+        $relativePaths = $report.Files.RelativePath -join "`n"
+        $languages = $report.Languages.Language -join "`n"
+
+        if ($relativePaths -match [regex]::Escape('assets\logo.png')) {
+            throw "Scanned file list unexpectedly included assets\\logo.png."
+        }
+
+        if ($languages -match 'PNG') {
+            throw "Language summary unexpectedly included PNG."
+        }
     }
 
     It 'supports custom exclude patterns' {
         $samplePath = Join-Path -Path $PSScriptRoot -ChildPath 'fixtures\sample-app'
         $report = Get-WlocReport -Path $samplePath -Exclude 'docs\*'
 
-        Assert-Equal -Actual $report.Totals.Files -Expected 2 -Label 'Excluded Totals.Files'
-        Assert-Equal -Actual $report.Totals.Blank -Expected 2 -Label 'Excluded Totals.Blank'
-        Assert-Equal -Actual $report.Totals.Comment -Expected 7 -Label 'Excluded Totals.Comment'
-        Assert-Equal -Actual $report.Totals.Code -Expected 4 -Label 'Excluded Totals.Code'
-        Assert-Equal -Actual $report.Totals.Total -Expected 13 -Label 'Excluded Totals.Total'
+        if ($report.Totals.Files -ne 2) { throw "Excluded Totals.Files expected '2' but got '$($report.Totals.Files)'." }
+        if ($report.Totals.Blank -ne 2) { throw "Excluded Totals.Blank expected '2' but got '$($report.Totals.Blank)'." }
+        if ($report.Totals.Comment -ne 7) { throw "Excluded Totals.Comment expected '7' but got '$($report.Totals.Comment)'." }
+        if ($report.Totals.Code -ne 4) { throw "Excluded Totals.Code expected '4' but got '$($report.Totals.Code)'." }
+        if ($report.Totals.Total -ne 13) { throw "Excluded Totals.Total expected '13' but got '$($report.Totals.Total)'." }
     }
 }
