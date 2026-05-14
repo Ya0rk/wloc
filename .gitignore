@@ -1,0 +1,14 @@
+bin/
+dist/
+out/
+artifacts/
+coverage/
+.idea/
+.vscode/
+*.user
+*.suo
+*.tmp
+*.log
+TestResults/
+*.nupkg
+*.zip
